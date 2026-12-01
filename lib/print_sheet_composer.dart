@@ -10,34 +10,64 @@ import 'package:pdf/widgets.dart' as pw;
 
 /// A size stored in millimeters, independent of layout and output resolution.
 class PhysicalSize {
+  /// Creates a size in millimeters.
   const PhysicalSize(this.widthMm, this.heightMm)
     : assert(widthMm > 0 && heightMm > 0);
 
+  /// Converts dimensions from inches to millimeters.
   factory PhysicalSize.fromInches(double width, double height) =>
       PhysicalSize(width * 25.4, height * 25.4);
 
+  /// Horizontal extent in millimeters.
   final double widthMm;
+
+  /// Vertical extent in millimeters.
   final double heightMm;
+
+  /// 4 × 6 inch photo paper.
   static const photo4x6 = PhysicalSize(101.6, 152.4);
+
+  /// 5 × 7 inch photo paper.
   static const photo5x7 = PhysicalSize(127, 177.8);
+
+  /// 89 × 127 mm (3R) photo paper.
   static const photo3r = PhysicalSize(89, 127);
+
+  /// ISO A4 paper.
   static const a4 = PhysicalSize(210, 297);
+
+  /// ISO A5 paper.
   static const a5 = PhysicalSize(148, 210);
+
+  /// US Letter paper.
   static const usLetter = PhysicalSize(215.9, 279.4);
 
+  /// Width rounded to the nearest pixel at [dpi].
   int widthPx(int dpi) => mmToPixels(widthMm, dpi);
+
+  /// Height rounded to the nearest pixel at [dpi].
   int heightPx(int dpi) => mmToPixels(heightMm, dpi);
+
+  /// Width in PDF points.
   double get widthPt => mmToPoints(widthMm);
+
+  /// Height in PDF points.
   double get heightPt => mmToPoints(heightMm);
+
+  /// The size with its width and height swapped.
   PhysicalSize get rotated => PhysicalSize(heightMm, widthMm);
 }
 
+/// Converts millimeters to pixels and rounds to the nearest pixel.
 int mmToPixels(double millimeters, int dpi) =>
     (millimeters / 25.4 * dpi).round();
+
+/// Converts millimeters to points at 72 points per inch.
 double mmToPoints(double millimeters) => millimeters / 25.4 * 72;
 
 /// Top-left placement in physical coordinates, before output rounding.
 class SheetPlacement {
+  /// Creates an item placement on a sheet measured in millimeters.
   const SheetPlacement({
     required this.xMm,
     required this.yMm,
@@ -46,33 +76,80 @@ class SheetPlacement {
     required this.isRotated90,
   });
 
-  final double xMm, yMm, widthMm, heightMm;
+  /// Horizontal offset from the left edge of the sheet.
+  final double xMm;
+
+  /// Vertical offset from the top edge of the sheet.
+  final double yMm;
+
+  /// Width of the placed photo after rotation, if any.
+  final double widthMm;
+
+  /// Height of the placed photo after rotation, if any.
+  final double heightMm;
+
+  /// Whether the source photo is turned 90 degrees for this placement.
   final bool isRotated90;
 }
 
 /// A trim line, entirely outside the adjacent photographs.
 class CutMarkSegment {
+  /// Creates a trim line from its two endpoints in millimeters.
   const CutMarkSegment(this.x1Mm, this.y1Mm, this.x2Mm, this.y2Mm);
-  final double x1Mm, y1Mm, x2Mm, y2Mm;
+
+  /// Horizontal coordinate of the start of the line.
+  final double x1Mm;
+
+  /// Vertical coordinate of the start of the line.
+  final double y1Mm;
+
+  /// Horizontal coordinate of the end of the line.
+  final double x2Mm;
+
+  /// Vertical coordinate of the end of the line.
+  final double y2Mm;
 }
 
-enum SheetOrientation { auto, portrait, landscape }
+/// Controls which way the solver may orient the paper.
+enum SheetOrientation {
+  /// Chooses the orientation that fits the most copies.
+  auto,
 
+  /// Uses the shorter edge as the width.
+  portrait,
+
+  /// Uses the longer edge as the width.
+  landscape,
+}
+
+/// Physical geometry shared by all output formats.
 class SheetLayoutPlan {
+  /// Creates a layout with explicit positions and cut marks.
   const SheetLayoutPlan({
     required this.sheetSize,
     required this.placements,
     required this.cutMarks,
   });
+
+  /// Paper size in the chosen orientation.
   final PhysicalSize sheetSize;
+
+  /// Positions and sizes of the copies to draw.
   final List<SheetPlacement> placements;
+
+  /// Trim lines to draw, if requested.
   final List<CutMarkSegment> cutMarks;
+
+  /// Number of photos that fit, after applying any copy limit.
   int get copyCount => placements.length;
 }
 
 /// Maximizes same-orientation grid capacity, preferring portrait and unrotated
 /// photos on ties. A partial last row is centered independently.
 abstract final class PrintSheetSolver {
+  /// Fits a uniform grid of photos within the sheet margin and gutters.
+  ///
+  /// The plan may contain no copies if the photo doesn't fit.
   static SheetLayoutPlan solve({
     required PhysicalSize paperSize,
     required PhysicalSize itemSize,
@@ -205,6 +282,7 @@ abstract final class PrintSheetSolver {
 
 /// Renders the same layout to pixels and to a physical-size PDF page.
 abstract final class PrintSheetRenderer {
+  /// Decodes the portrait and renders the plan on a white raster at [dpi].
   static img.Image raster(Uint8List photoBytes, SheetLayoutPlan plan, int dpi) {
     var photo = img.decodeImage(photoBytes);
     if (photo == null)
@@ -283,6 +361,7 @@ abstract final class PrintSheetRenderer {
     return encoded;
   }
 
+  /// Renders one PDF page at the plan's physical size.
   static Future<Uint8List> pdf(Uint8List bytes, SheetLayoutPlan plan) async {
     final turned = plan.placements.firstOrNull?.isRotated90 ?? false;
     final photo = pw.MemoryImage(

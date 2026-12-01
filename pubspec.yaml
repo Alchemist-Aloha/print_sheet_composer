@@ -3,6 +3,11 @@ description: Millimeter-accurate N-up layouts and print-ready PDF, PNG, and JPEG
 version: 0.1.0
 repository: https://github.com/Alchemist-Aloha/print_sheet_composer
 issue_tracker: https://github.com/Alchemist-Aloha/print_sheet_composer/issues
+topics:
+  - printing
+  - pdf
+  - image-processing
+  - photo
 environment:
   sdk: '>=3.12.0 <4.0.0'
 dependencies:
